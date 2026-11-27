@@ -1,0 +1,19 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.13, pytest-8.3.5, pluggy-1.6.0 -- C:\Users\pvppv\AppData\Local\Programs\Python\Python311\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\pvppv\Desktop\roo\1C\backend
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.11.0, langsmith-0.8.5, asyncio-0.25.3, cov-7.0.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_api_pipeline.py::test_photo_search_and_max_webhook_persists_logs PASSED [ 16%]
+tests/test_api_pipeline.py::test_load_env_helper_runs_cleanly PASSED     [ 33%]
+tests/test_gigachat_client.py::test_gigachat_recognize_parses_fenced_json_and_caches_token PASSED [ 50%]
+tests/test_gigachat_client.py::test_gigachat_empty_image_raises_validation_error PASSED [ 66%]
+tests/test_onec_client.py::test_onec_client_search_and_item_and_image PASSED [ 83%]
+tests/test_onec_client.py::test_onec_client_raises_on_500 PASSED         [100%]
+
+============================== 6 passed in 0.69s ==============================
+

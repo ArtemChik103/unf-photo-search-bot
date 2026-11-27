@@ -1,0 +1,24 @@
+PostgreSQL 19 (database: unf_bot)
+Tables: ['alembic_version', 'search_logs', 'search_results']
+
+--- search_logs (latest rows) ---
+(9, 'api', 'SUCCESS', 'DRL-BOS-12V.png', 'DRL-BOS-12V', 1, datetime.datetime(2026, 11, 28, 2, 24, 14, 47423, tzinfo=datetime.timezone(datetime.timedelta(seconds=32400))))
+(8, 'api', 'SUCCESS', 'LOGI-M330-BLK.png', 'LOGI-M330-BLK', 1, datetime.datetime(2026, 11, 28, 2, 24, 5, 271408, tzinfo=datetime.timezone(datetime.timedelta(seconds=32400))))
+(7, 'api', 'SUCCESS', 'DRL-BOS-12V.png', 'DRL-BOS-12V', 1, datetime.datetime(2026, 11, 28, 2, 22, 46, 23458, tzinfo=datetime.timezone(datetime.timedelta(seconds=32400))))
+(6, 'api', 'SUCCESS', 'LOGI-M330-BLK.png', 'LOGI-M330-BLK', 1, datetime.datetime(2026, 11, 28, 2, 22, 37, 737243, tzinfo=datetime.timezone(datetime.timedelta(seconds=32400))))
+(5, 'api', 'SUCCESS', 'DRL-BOS-12V.png', 'DRL-BOS-12V', 1, datetime.datetime(2026, 11, 28, 2, 21, 30, 530595, tzinfo=datetime.timezone(datetime.timedelta(seconds=32400))))
+(4, 'api', 'SUCCESS', 'LOGI-M330-BLK.png', 'LOGI-M330-BLK', 1, datetime.datetime(2026, 11, 28, 2, 21, 21, 784011, tzinfo=datetime.timezone(datetime.timedelta(seconds=32400))))
+(3, 'api', 'SUCCESS', 'TRM-STL-500.png', 'TRM-STL-500', 1, datetime.datetime(2026, 11, 28, 2, 12, 27, 920600, tzinfo=datetime.timezone(datetime.timedelta(seconds=32400))))
+(2, 'api', 'SUCCESS', 'DRL-BOS-12V.png', 'DRL-BOS-12V', 1, datetime.datetime(2026, 11, 28, 2, 12, 20, 562325, tzinfo=datetime.timezone(datetime.timedelta(seconds=32400))))
+(1, 'api', 'SUCCESS', 'LOGI-M330-BLK.png', 'LOGI-M330-BLK', 1, datetime.datetime(2026, 11, 28, 2, 12, 11, 789881, tzinfo=datetime.timezone(datetime.timedelta(seconds=32400))))
+
+--- search_results (latest rows) ---
+(9, 9, 'DRL-BOS-12V', 'Аккумуляторный шуруповерт Bosch GSR 120-LI', 8990.0, 'RUB', 3.0, 1)
+(8, 8, 'LOGI-M330-BLK', 'Беспроводная мышь Logitech M330 Silent Plus', 1890.0, 'RUB', 14.0, 1)
+(7, 7, 'DRL-BOS-12V', 'Аккумуляторный шуруповерт Bosch GSR 120-LI', 8990.0, 'RUB', 3.0, 1)
+(6, 6, 'LOGI-M330-BLK', 'Беспроводная мышь Logitech M330 Silent Plus', 1890.0, 'RUB', 14.0, 1)
+(5, 5, 'DRL-BOS-12V', 'Аккумуляторный шуруповерт Bosch GSR 120-LI', 8990.0, 'RUB', 3.0, 1)
+(4, 4, 'LOGI-M330-BLK', 'Беспроводная мышь Logitech M330 Silent Plus', 1890.0, 'RUB', 14.0, 1)
+(3, 3, 'TRM-STL-500', 'Термос из нержавеющей стали 500 мл', 2190.0, 'RUB', 12.0, 1)
+(2, 2, 'DRL-BOS-12V', 'Аккумуляторный шуруповерт Bosch GSR 120-LI', 8990.0, 'RUB', 3.0, 1)
+(1, 1, 'LOGI-M330-BLK', 'Беспроводная мышь Logitech M330 Silent Plus', 1890.0, 'RUB', 14.0, 1)

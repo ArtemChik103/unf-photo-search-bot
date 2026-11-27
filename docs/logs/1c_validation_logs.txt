@@ -1,0 +1,8 @@
+/CheckModules -Extension BotCatalog -Server -ExternalConnection:
+Синтаксических ошибок не обнаружено!
+
+/CheckConfig -Extension BotCatalog -Server -ExternalConnection:
+Ошибок не обнаружено
+
+/DumpCfg BotCatalog.cfe -Extension BotCatalog:
+Сохранение конфигурации успешно завершено

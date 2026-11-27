@@ -1,0 +1,333 @@
+=== GET /unf_bot/hs/bot_api/v1/ping ===
+HTTP 200
+{
+  "status": "ok",
+  "service": "1c-unf-bot-api",
+  "version": "1.0.0",
+  "items_count": 14
+}
+
+=== GET /unf_bot/hs/bot_api/v1/item/{id} ===
+HTTP 200
+{
+  "id": "1f44fce0-ea81-11f1-8efb-a35bd1ecb13b",
+  "code": "",
+  "name": "USB-C хаб Ugreen 6-в-1 HDMI 4K",
+  "full_name": "Многопортовый USB-C концентратор Ugreen 6-в-1 HDMI 4K серый алюминий",
+  "article": "HUB-UGR-6IN1",
+  "category": "Умное освещение и аксессуары",
+  "unit": "шт",
+  "comment": "Адаптер Type-C с HDMI 4K, кардридером SD/TF и USB 3.0",
+  "price": 2990,
+  "currency": "RUB",
+  "stock": 11,
+  "warehouses": [
+    {
+      "warehouse": "Основной склад",
+      "characteristic": "Серый алюминий, HDMI 4K, 3x USB 3.0",
+      "quantity": 9
+    },
+    {
+      "warehouse": "Витрина (розничный зал)",
+      "characteristic": "Серый алюминий, HDMI 4K, 3x USB 3.0",
+      "quantity": 2
+    }
+  ],
+  "characteristics": [
+    "Серый алюминий, HDMI 4K, 3x USB 3.0"
+  ],
+  "attributes": {},
+  "has_image": true,
+  "image_ext": "",
+  "image_base64": ""
+}
+
+=== GET /unf_bot/hs/bot_api/v1/search?q=&limit=20&include_image=false (14 товаров) ===
+HTTP 200
+{
+  "query": "",
+  "category": "",
+  "total": 14,
+  "items": [
+    {
+      "id": "1f44fce0-ea81-11f1-8efb-a35bd1ecb13b",
+      "code": "",
+      "name": "USB-C хаб Ugreen 6-в-1 HDMI 4K",
+      "full_name": "Многопортовый USB-C концентратор Ugreen 6-в-1 HDMI 4K серый алюминий",
+      "article": "HUB-UGR-6IN1",
+      "category": "Умное освещение и аксессуары",
+      "unit": "шт",
+      "price": 2990,
+      "currency": "RUB",
+      "stock": 11,
+      "characteristics": [
+        "Серый алюминий, HDMI 4K, 3x USB 3.0"
+      ],
+      "attributes": {},
+      "score": 0,
+      "has_image": true,
+      "image_ext": "",
+      "image_base64": ""
+    },
+    {
+      "id": "1f44fcee-ea81-11f1-8efb-a35bd1ecb13b",
+      "code": "",
+      "name": "Аккумуляторный шуруповерт Bosch GSR 120-LI",
+      "full_name": "Дрель-шуруповерт аккумуляторная Bosch GSR 120-LI 12V синяя",
+      "article": "DRL-BOS-12V",
+      "category": "Электроинструменты",
+      "unit": "шт",
+      "price": 8990,
+      "currency": "RUB",
+      "stock": 3,
+      "characteristics": [
+        "Синий/черный, 12V Li-Ion, 30 Нм"
+      ],
+      "attributes": {},
+      "score": 0,
+      "has_image": true,
+      "image_ext": "",
+      "image_base64": ""
+    },
+    {
+      "id": "74e91a0a-ea80-11f1-8efb-a35bd1ecb13b",
+      "code": "",
+      "name": "Беспроводная мышь Logitech M330 Silent Plus",
+      "full_name": "Мышь беспроводная Logitech M330 Silent Plus оптическая черная 1000 DPI",
+      "article": "LOGI-M330-BLK",
+      "category": "Компьютерная периферия",
+      "unit": "шт",
+      "price": 1890,
+      "currency": "RUB",
+      "stock": 14,
+      "characteristics": [
+        "Черный, 1000 DPI, 2.4 ГГц"
+      ],
+      "attributes": {},
+      "score": 0,
+      "has_image": true,
+      "image_ext": "",
+      "image_base64": ""
+    },
+    {
+      "id": "1f44fccf-ea81-11f1-8efb-a35bd1ecb13b",
+      "code": "",
+      "name": "Беспроводные наушники Sony WH-CH720N",
+      "full_name": "Наушники беспроводные Sony WH-CH720N с активным шумоподавлением синие",
+      "article": "HP-SONY-WH720",
+      "category": "Компьютерная периферия",
+      "unit": "шт",
+      "price": 11990,
+      "currency": "RUB",
+      "stock": 4,
+      "characteristics": [
+        "Синий, ANC, Bluetooth 5.2"
+      ],
+      "attributes": {},
+      "score": 0,
+      "has_image": true,
+      "image_ext": "",
+      "image_base64": ""
+    },
+    {
+      "id": "1f44fcd6-ea81-11f1-8efb-a35bd1ecb13b",
+      "code": "",
+      "name": "Внешний аккумулятор Anker PowerCore 20000",
+      "full_name": "Портативный аккумулятор Anker PowerCore 20000 мАч 22.5W черный",
+      "article": "PWR-ANK-20K",
+      "category": "Кабели и зарядные устройства",
+      "unit": "шт",
+      "price": 4590,
+      "currency": "RUB",
+      "stock": 9,
+      "characteristics": [
+        "Черный, 20000 mAh, 22.5W"
+      ],
+      "attributes": {},
+      "score": 0,
+      "has_image": true,
+      "image_ext": "",
+      "image_base64": ""
+    },
+    {
+      "id": "1f44fcd9-ea81-11f1-8efb-a35bd1ecb13b",
+      "code": "",
+      "name": "Зарядное устройство Ugreen GaN 65W",
+      "full_name": "Сетевое зарядное устройство Ugreen Nexode GaN 65W 3 порта белое",
+      "article": "CHG-GAN-65W",
+      "category": "Кабели и зарядные устройства",
+      "unit": "шт",
+      "price": 2690,
+      "currency": "RUB",
+      "stock": 15,
+      "characteristics": [
+        "Белый, GaN 65W, 2x USB-C + USB-A"
+      ],
+      "attributes": {},
+      "score": 0,
+      "has_image": true,
+      "image_ext": "",
+      "image_base64": ""
+    },
+    {
+      "id": "1f44fcd3-ea81-11f1-8efb-a35bd1ecb13b",
+      "code": "",
+      "name": "Кабель Baseus USB-C 100W 2м",
+      "full_name": "Кабель Baseus Cafule USB-C - USB-C 100W PD 2 метра черный",
+      "article": "CBL-USBC-2M",
+      "category": "Кабели и зарядные устройства",
+      "unit": "шт",
+      "price": 790,
+      "currency": "RUB",
+      "stock": 32,
+      "characteristics": [
+        "Черный, 2 м, 100W PD, нейлон"
+      ],
+      "attributes": {},
+      "score": 0,
+      "has_image": true,
+      "image_ext": "",
+      "image_base64": ""
+    },
+    {
+      "id": "1f44fcc9-ea81-11f1-8efb-a35bd1ecb13b",
+      "code": "",
+      "name": "Клавиатура беспроводная Logitech K380",
+      "full_name": "Клавиатура беспроводная Logitech K380 Multi-Device Bluetooth темно-серая",
+      "article": "KEY-K380-GRY",
+      "category": "Компьютерная периферия",
+      "unit": "шт",
+      "price": 3490,
+      "currency": "RUB",
+      "stock": 7,
+      "characteristics": [
+        "Темно-серый, Bluetooth, TKL"
+      ],
+      "attributes": {},
+      "score": 0,
+      "has_image": true,
+      "image_ext": "",
+      "image_base64": ""
+    },
+    {
+      "id": "1f44fce7-ea81-11f1-8efb-a35bd1ecb13b",
+      "code": "",
+      "name": "Кружка керамическая Nordic Matte 350 мл",
+      "full_name": "Кружка керамическая матовая Nordic Matte 350 мл белая",
+      "article": "MUG-CER-WHT",
+      "category": "Посуда и товары для дома",
+      "unit": "шт",
+      "price": 590,
+      "currency": "RUB",
+      "stock": 24,
+      "characteristics": [
+        "Белый матовый, 350 мл, керамика"
+      ],
+      "attributes": {},
+      "score": 0,
+      "has_image": true,
+      "image_ext": "",
+      "image_base64": ""
+    },
+    {
+      "id": "1f44fccc-ea81-11f1-8efb-a35bd1ecb13b",
+      "code": "",
+      "name": "Механическая клавиатура RK61 RGB",
+      "full_name": "Игровая механическая клавиатура Royal Kludge RK61 RGB белая Red Switch",
+      "article": "MECH-RK61-WHT",
+      "category": "Компьютерная периферия",
+      "unit": "шт",
+      "price": 5290,
+      "currency": "RUB",
+      "stock": 5,
+      "characteristics": [
+        "Белый, Red Switch, RGB, USB-C"
+      ],
+      "attributes": {},
+      "score": 0,
+      "has_image": true,
+      "image_ext": "",
+      "image_base64": ""
+    },
+    {
+      "id": "1f44fcdd-ea81-11f1-8efb-a35bd1ecb13b",
+      "code": "",
+      "name": "Настольная лампа Xiaomi Mi LED 1S",
+      "full_name": "Умная настольная LED-лампа Xiaomi Mi Desk Lamp 1S белая",
+      "article": "LMP-XIA-LED1",
+      "category": "Умное освещение и аксессуары",
+      "unit": "шт",
+      "price": 3890,
+      "currency": "RUB",
+      "stock": 6,
+      "characteristics": [
+        "Белый, 2600-5000K, Wi-Fi"
+      ],
+      "attributes": {},
+      "score": 0,
+      "has_image": true,
+      "image_ext": "",
+      "image_base64": ""
+    },
+    {
+      "id": "1f44fce3-ea81-11f1-8efb-a35bd1ecb13b",
+      "code": "",
+      "name": "Подставка для ноутбука NexStand Pro",
+      "full_name": "Складная алюминиевая подставка для ноутбука NexStand Pro серебристая",
+      "article": "STN-ALU-LAP",
+      "category": "Умное освещение и аксессуары",
+      "unit": "шт",
+      "price": 1950,
+      "currency": "RUB",
+      "stock": 8,
+      "characteristics": [
+        "Серебристый, алюминий, 6 уровней"
+      ],
+      "attributes": {},
+      "score": 0,
+      "has_image": true,
+      "image_ext": "",
+      "image_base64": ""
+    },
+    {
+      "id": "1f44fcf1-ea81-11f1-8efb-a35bd1ecb13b",
+      "code": "",
+      "name": "Рулетка измерительная Stanley FatMax 5м",
+      "full_name": "Рулетка строительная измерительная Stanley FatMax 5 м x 32 мм желтая",
+      "article": "TAPE-PRO-5M",
+      "category": "Электроинструменты",
+      "unit": "шт",
+      "price": 1250,
+      "currency": "RUB",
+      "stock": 19,
+      "characteristics": [
+        "Желтый/черный, 5 м, лента 32 мм"
+      ],
+      "attributes": {},
+      "score": 0,
+      "has_image": true,
+      "image_ext": "",
+      "image_base64": ""
+    },
+    {
+      "id": "1f44fcea-ea81-11f1-8efb-a35bd1ecb13b",
+      "code": "",
+      "name": "Термос из нержавеющей стали 500 мл",
+      "full_name": "Термос вакуумный из нержавеющей стали 500 мл темно-зеленый",
+      "article": "TRM-STL-500",
+      "category": "Посуда и товары для дома",
+      "unit": "шт",
+      "price": 2190,
+      "currency": "RUB",
+      "stock": 12,
+      "characteristics": [
+        "Темно-зеленый, сталь 304, 500 мл"
+      ],
+      "attributes": {},
+      "score": 0,
+      "has_image": true,
+      "image_ext": "",
+      "image_base64": ""
+    }
+  ]
+}
