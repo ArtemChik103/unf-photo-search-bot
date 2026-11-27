@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1С:УНФ + GigaChat — Поиск товара по фото</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f1f5f9; --muted: #94a3b8; --accent: #3b82f6; --ok: #10b981; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 28px 16px; }
+    .container { max-width: 1020px; margin: 0 auto; }
+    h1 { font-size: 1.6rem; margin: 0 0 6px; }
+    .sub { color: var(--muted); margin-bottom: 20px; font-size: 0.95rem; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    input[type="file"], input[type="text"] { background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    input[type="text"] { flex: 1; min-width: 240px; }
+    button { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; margin-top: 14px; }
+    .item { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .item img { width: 100%; height: 180px; object-fit: contain; background: #fff; border-radius: 8px; }
+    .badge { display: inline-block; font-size: 0.78rem; padding: 3px 8px; border-radius: 999px; background: #1d4ed8; color: #dbeafe; }
+    .price { font-size: 1.15rem; font-weight: 700; color: var(--ok); }
+    .meta { color: var(--muted); font-size: 0.86rem; }
+    pre { background: #020617; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; color: #bae6fd; margin: 10px 0 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Поиск товаров в 1С:УНФ по фотографии</h1>
+    <div class="sub">FastAPI + GigaChat Vision API + HTTP-сервис 1С:УНФ (расширение BotCatalog)</div>
+
+    <div class="panel">
+      <div class="row">
+        <input id="photoInput" type="file" accept="image/*" />
+        <button id="photoBtn">Распознать и найти в 1С</button>
+        <input id="textInput" type="text" placeholder="Или поиск по названию / артикулу (напр. мышь, LOGI-M330-BLK)" />
+        <button id="textBtn">Найти текстом</button>
+      </div>
+      <div id="status" class="meta" style="margin-top: 10px;"></div>
+      <pre id="recognitionBox" style="display:none;"></pre>
+    </div>
+
+    <div id="results" class="grid"></div>
+  </div>
+
+  <script>
+    const statusEl = document.getElementById('status');
+    const recBox = document.getElementById('recognitionBox');
+    const resultsEl = document.getElementById('results');
+    const photoBtn = document.getElementById('photoBtn');
+    const textBtn = document.getElementById('textBtn');
+
+    function renderItems(items) {
+      resultsEl.innerHTML = '';
+      if (!items.length) {
+        resultsEl.innerHTML = '<div class="meta">Совпадений в 1С:УНФ не найдено.</div>';
+        return;
+      }
+      for (const it of items) {
+        const div = document.createElement('div');
+        div.className = 'item';
+        const imgHtml = it.image_base64
+          ? `<img src="data:image/${it.image_ext || 'png'};base64,${it.image_base64}" alt="${it.name}" />`
+          : '';
+        div.innerHTML = `
+          ${imgHtml}
+          <div><span class="badge">${it.category || 'Товар'}</span></div>
+          <strong>${it.name}</strong>
+          <div class="meta">Артикул: ${it.article || '—'}</div>
+          <div class="price">${it.price} ${it.currency}</div>
+          <div class="meta">Остаток: ${it.stock} ${it.unit} | Релевантность: ${it.score ?? '-'}</div>
+          <div class="meta">${(it.characteristics || []).join(', ')}</div>
+        `;
+        resultsEl.appendChild(div);
+      }
+    }
+
+    photoBtn.onclick = async () => {
+      const file = document.getElementById('photoInput').files[0];
+      if (!file) { statusEl.textContent = 'Выберите файл изображения.'; return; }
+      photoBtn.disabled = true;
+      statusEl.textContent = 'Отправка в GigaChat Vision и поиск в 1С:УНФ...';
+      recBox.style.display = 'none';
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const r = await fetch('/api/v1/search/photo', { method: 'POST', body: fd });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || 'Ошибка запроса');
+        statusEl.textContent = `Готово (лог #${data.log_id}). Найдено: ${data.total}`;
+        recBox.style.display = 'block';
+        recBox.textContent = JSON.stringify(data.recognition, null, 2);
+        renderItems(data.items);
+      } catch (e) {
+        statusEl.textContent = 'Ошибка: ' + e.message;
+      } finally {
+        photoBtn.disabled = false;
+      }
+    };
+
+    textBtn.onclick = async () => {
+      const q = document.getElementById('textInput').value.trim();
+      textBtn.disabled = true;
+      statusEl.textContent = 'Поиск в 1С:УНФ...';
+      recBox.style.display = 'none';
+      try {
+        const r = await fetch('/api/v1/search/text?q=' + encodeURIComponent(q));
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || 'Ошибка запроса');
+        statusEl.textContent = `Найдено: ${data.total}`;
+        renderItems(data.items);
+      } catch (e) {
+        statusEl.textContent = 'Ошибка: ' + e.message;
+      } finally {
+        textBtn.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>

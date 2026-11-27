@@ -1,0 +1,30 @@
+# Secrets & environment
+.env
+*.env
+!.env.example
+*.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# 1C build artifacts, infobase, extracted config, Apache binaries & logs
+build/
+tools/
+*.log
+*.dt
+
+# IDE
+.vscode/
+.idea/
