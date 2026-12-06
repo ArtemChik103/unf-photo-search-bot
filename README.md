@@ -59,8 +59,7 @@
 │   └── e2e_verify.py                 # Сквозная проверка Apache + 1С + FastAPI + GigaChat
 ├── .env.example                      # Шаблон переменных окружения
 ├── .gitignore                        # Исключение секретов, БД, бинарников и временных файлов
-├── requirements.txt                  # Все Python-зависимости проекта
-└── Отчет_Спринт_1.pdf
+└── requirements.txt                  # Все Python-зависимости проекта
 ```
 
 ---
@@ -213,9 +212,6 @@ git push -u origin main
 
 ---
 
-## Отчёт и материалы Спринта 2
+## Примечание по информационной базе 1С
 
-- [Отчет_Спринт_2.pdf](Отчет_Спринт_2.pdf) — отчёт о выполненном прототипе со сводной таблицей 14 товаров в 1С:УНФ, скриншотами и логами.
-- `docs/screenshots/` — скриншоты веб-интерфейса (поиск по фото через GigaChat и по тексту), Swagger UI (`/docs`) и ответа HTTP-сервиса 1С.
-- `docs/logs/` — логи проверки конфигурации 1С (`CheckModules`, `CheckConfig`, `DumpCfg`), JSON-ответы 1С, состояние таблиц PostgreSQL (`search_logs`, `search_results`) и вывод `pytest -v`.
-- *Примечание по информационной базе 1С*: файл ИБ 1С:УНФ (`1Cv8.1CD` ~2.0 ГБ / `.dt` ~1.14 ГБ) не добавляется в Git из-за ограничения GitHub (100 МБ на файл). База воспроизводится установкой расширения [BotCatalog.cfe](1c_extension/BotCatalog.cfe) и запуском [scripts/seed_unf.py](scripts/seed_unf.py).
+Файл ИБ 1С:УНФ (`1Cv8.1CD` ~2.0 ГБ / `.dt` ~1.14 ГБ) не добавляется в Git из-за ограничения GitHub (100 МБ на файл). База воспроизводится установкой расширения [BotCatalog.cfe](1c_extension/BotCatalog.cfe) и запуском [scripts/seed_unf.py](scripts/seed_unf.py).

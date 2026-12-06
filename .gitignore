@@ -28,3 +28,8 @@ tools/
 # IDE
 .vscode/
 .idea/
+
+# Reports (keep locally, exclude from Git)
+Отчет_Спринт_*.pdf
+Отчет_Спринт_*.txt
+scripts/build_sprint*_report.py
