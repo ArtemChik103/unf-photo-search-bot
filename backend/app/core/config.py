@@ -53,6 +53,15 @@ class Settings(BaseSettings):
     max_use_polling: bool = False
     max_poll_timeout_seconds: int = 30
 
+    vision_fallback_enabled: bool = True
+    easyocr_languages: str = "ru,en"
+    easyocr_gpu: bool = False
+    vision_retry_attempts: int = 2
+    onec_retry_attempts: int = 2
+    max_retry_attempts: int = 3
+    min_image_side_px: int = 24
+    blur_edge_std_threshold: float = 3.0
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:

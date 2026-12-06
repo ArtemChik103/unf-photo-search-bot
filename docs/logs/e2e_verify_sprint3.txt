@@ -1,0 +1,9 @@
+HEALTH: 200 {'status': 'ok', 'database': 'ok', 'onec_service': {'status': 'ok', 'service': '1c-unf-bot-api', 'version': '1.0.0', 'items_count': 14}}
+PHOTO LOGI-M330-BLK.png: status=200 recognized=Беспроводная мышь Logitech M330 Silent Plus | matched=['LOGI-M330-BLK']
+PHOTO DRL-BOS-12V.png: status=200 recognized=аккумуляторный шуруповерт Bosch GSR 120-LI | matched=['DRL-BOS-12V']
+PHOTO TRM-STL-500.png: status=200 recognized=Термос из нержавеющей стали | matched=['TRM-STL-500']
+TEXT SEARCH: Термос из нержавеющей стали 500 мл stock: 12.0
+ITEM DETAIL warehouses: [{'warehouse': 'Основной склад', 'characteristic': 'Темно-зеленый, сталь 304, 500 мл', 'quantity': 9.0}, {'warehouse': 'Витрина (розничный зал)', 'characteristic': 'Темно-зеленый, сталь 304, 500 мл', 'quantity': 3.0}]
+ITEM IMAGE: 200 image/png 15490
+DB LOGS COUNT: 5 LATEST STATUS: SUCCESS
+ALL E2E CHECKS PASSED!

@@ -1,0 +1,19 @@
+PostgreSQL 19 (database: unf_bot)
+Alembic head: ['0002_users_and_search_metrics']
+Tables: ['alembic_version', 'search_logs', 'search_results', 'users']
+
+--- search_logs (id, source, status, filename, provider, ms, hash_prefix, found, created_at) ---
+(19, 'api', 'SUCCESS', 'TRM-STL-500.png', 'gigachat', 8843, '7b97c2ac1074712b', 1, datetime.datetime(2026, 12, 6, 20, 43, 49, 209967, tzinfo=datetime.timezone(datetime.timedelta(seconds=32400))))
+(18, 'api', 'SUCCESS', 'TRM-STL-500.png', 'gigachat', 6306, '7b97c2ac1074712b', 1, datetime.datetime(2026, 12, 6, 20, 43, 28, 340040, tzinfo=datetime.timezone(datetime.timedelta(seconds=32400))))
+(17, 'api', 'SUCCESS', 'DRL-BOS-12V.png', 'gigachat', 6642, '6e8a261797231c82', 1, datetime.datetime(2026, 12, 6, 20, 43, 21, 321269, tzinfo=datetime.timezone(datetime.timedelta(seconds=32400))))
+(16, 'api', 'SUCCESS', 'LOGI-M330-BLK.png', 'gigachat', 7536, '95c8f0a48605d932', 1, datetime.datetime(2026, 12, 6, 20, 43, 13, 401448, tzinfo=datetime.timezone(datetime.timedelta(seconds=32400))))
+(15, 'api', 'SUCCESS', 'TRM-STL-500.png', 'gigachat', 6386, '7b97c2ac1074712b', 1, datetime.datetime(2026, 12, 6, 20, 39, 40, 919582, tzinfo=datetime.timezone(datetime.timedelta(seconds=32400))))
+(14, 'api', 'SUCCESS', 'DRL-BOS-12V.png', 'gigachat', 7115, '6e8a261797231c82', 1, datetime.datetime(2026, 12, 6, 20, 39, 33, 414125, tzinfo=datetime.timezone(datetime.timedelta(seconds=32400))))
+
+--- search_results (id, log_id, article, name, score, rank) ---
+(19, 19, 'TRM-STL-500', 'Термос из нержавеющей стали 500 мл', 84.62, 1)
+(18, 18, 'TRM-STL-500', 'Термос из нержавеющей стали 500 мл', 84.62, 1)
+(17, 17, 'DRL-BOS-12V', 'Аккумуляторный шуруповерт Bosch GSR 120-LI', 94.0, 1)
+(16, 16, 'LOGI-M330-BLK', 'Беспроводная мышь Logitech M330 Silent Plus', 99.5, 1)
+(15, 15, 'TRM-STL-500', 'Термос из нержавеющей стали 500 мл', 84.62, 1)
+(14, 14, 'DRL-BOS-12V', 'Аккумуляторный шуруповерт Bosch GSR 120-LI', 94.0, 1)

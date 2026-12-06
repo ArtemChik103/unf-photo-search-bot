@@ -17,12 +17,22 @@ class ValidationBadRequestError(AppError):
         super().__init__(message, code=code, status_code=400)
 
 
+class UnrecognizedImageError(AppError):
+    def __init__(self, message: str, *, code: str = "unrecognized_image") -> None:
+        super().__init__(message, code=code, status_code=422)
+
+
 class NotFoundError(AppError):
     def __init__(self, message: str, *, code: str = "not_found") -> None:
         super().__init__(message, code=code, status_code=404)
 
 
-class GigaChatError(AppError):
+class VisionError(AppError):
+    def __init__(self, message: str, *, code: str = "vision_error", status_code: int = 502) -> None:
+        super().__init__(message, code=code, status_code=status_code)
+
+
+class GigaChatError(VisionError):
     def __init__(self, message: str, *, code: str = "gigachat_error", status_code: int = 502) -> None:
         super().__init__(message, code=code, status_code=status_code)
 

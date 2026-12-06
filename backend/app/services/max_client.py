@@ -7,6 +7,7 @@ from app.core.errors import AppError
 from app.schemas.catalog import ProductCard, RecognizedProduct
 
 MAX_TEXT_LENGTH = 4000
+MAX_MEDIA_ATTACHMENTS = 12
 
 
 def format_max_reply_text(recognition: RecognizedProduct, items: list[ProductCard]) -> str:
@@ -18,14 +19,35 @@ def format_max_reply_text(recognition: RecognizedProduct, items: list[ProductCar
         lines.append(f"Артикул (с фото): {recognition.article}")
     if recognition.color:
         lines.append(f"Цвет: {recognition.color}")
+    if recognition.provider and "easyocr" in recognition.provider:
+        lines.append("Режим распознавания: локальный OCR (резервный)")
 
     if not items:
         lines.append("")
         lines.append("Подходящих товаров в 1С:УНФ не найдено.")
+        lines.append("Подсказка: попробуйте отправить название или артикул текстом либо сфотографировать этикетку крупнее.")
         return "\n".join(lines).strip()[:MAX_TEXT_LENGTH]
 
     lines.append("")
     lines.append(f"Найдено в 1С:УНФ ({len(items)}):")
+    for idx, item in enumerate(items, start=1):
+        lines.append(
+            f"{idx}) {item.name}\n"
+            f"Артикул: {item.article or '—'} | Категория: {item.category or '—'}\n"
+            f"Цена: {item.price:.0f} {item.currency} | Остаток: {item.stock:g} {item.unit}"
+        )
+    return "\n".join(lines).strip()[:MAX_TEXT_LENGTH]
+
+
+def format_max_text_search_reply(query: str, items: list[ProductCard]) -> str:
+    """Build a user-facing MAX chat response for text/article search."""
+    if not items:
+        return (
+            f"По запросу «{query}» в 1С:УНФ ничего не найдено.\n"
+            "Проверьте написание артикула или отправьте фотографию товара."
+        )[:MAX_TEXT_LENGTH]
+
+    lines = [f"Результаты поиска по запросу «{query}» ({len(items)}):"]
     for idx, item in enumerate(items, start=1):
         lines.append(
             f"{idx}) {item.name}\n"
@@ -52,6 +74,33 @@ class MaxBotClient:
         verify: str | bool = self._settings.max_root_ca_path.strip() or True
         return httpx.AsyncClient(timeout=20.0, verify=verify)
 
+    async def _request_with_retry(
+        self,
+        client: httpx.AsyncClient,
+        method: str,
+        url: str,
+        *,
+        error_code: str,
+        error_prefix: str,
+        **kwargs: Any,
+    ) -> httpx.Response:
+        max_attempts = max(1, int(self._settings.max_retry_attempts))
+        for attempt in range(max_attempts):
+            try:
+                resp = await client.request(method, url, **kwargs)
+                if resp.status_code in {429, 500, 502, 503, 504} and attempt + 1 < max_attempts:
+                    await asyncio.sleep(0.4 * (attempt + 1))
+                    continue
+                return resp
+            except (httpx.TimeoutException, httpx.ConnectError, httpx.NetworkError) as exc:
+                if attempt + 1 < max_attempts:
+                    await asyncio.sleep(0.4 * (attempt + 1))
+                    continue
+                raise AppError(f"{error_prefix}: {exc}", code=error_code, status_code=502) from exc
+            except httpx.HTTPError as exc:
+                raise AppError(f"{error_prefix}: {exc}", code=error_code, status_code=502) from exc
+        raise AppError(f"{error_prefix}: exceeded retries", code=error_code, status_code=502)
+
     async def download_attachment(self, url: str) -> tuple[bytes, str]:
         close_client = self._external_client is None
         client = self._get_client()
@@ -59,7 +108,15 @@ class MaxBotClient:
         if self._settings.max_bot_token:
             headers["Authorization"] = self._settings.max_bot_token
         try:
-            resp = await client.get(url, headers=headers, follow_redirects=True)
+            resp = await self._request_with_retry(
+                client,
+                "GET",
+                url,
+                error_code="max_download_error",
+                error_prefix="MAX attachment download error",
+                headers=headers,
+                follow_redirects=True,
+            )
             if resp.status_code != 200:
                 raise AppError(
                     f"Failed to download MAX attachment ({resp.status_code})",
@@ -67,8 +124,6 @@ class MaxBotClient:
                     status_code=502,
                 )
             return resp.content, resp.headers.get("content-type", "image/jpeg")
-        except httpx.HTTPError as exc:
-            raise AppError(f"MAX attachment download error: {exc}", code="max_download_error", status_code=502) from exc
         finally:
             if close_client:
                 await client.aclose()
@@ -86,8 +141,12 @@ class MaxBotClient:
         close_client = self._external_client is None
         client = self._get_client()
         try:
-            init_resp = await client.post(
+            init_resp = await self._request_with_retry(
+                client,
+                "POST",
                 f"{self._settings.max_api_base_url.rstrip('/')}/uploads",
+                error_code="max_upload_error",
+                error_prefix="MAX upload network error",
                 params={"type": "image"},
                 headers={"Authorization": self._settings.max_bot_token},
             )
@@ -102,8 +161,12 @@ class MaxBotClient:
             if not upload_url:
                 raise AppError("MAX /uploads response missing url", code="max_upload_error", status_code=502)
 
-            up_resp = await client.post(
+            up_resp = await self._request_with_retry(
+                client,
+                "POST",
                 upload_url,
+                error_code="max_upload_error",
+                error_prefix="MAX binary upload network error",
                 files={"data": (filename, image_bytes, mime_type)},
             )
             if up_resp.status_code >= 400:
@@ -116,8 +179,6 @@ class MaxBotClient:
             if not token:
                 raise AppError("MAX upload response missing token", code="max_upload_error", status_code=502)
             return str(token)
-        except httpx.HTTPError as exc:
-            raise AppError(f"MAX upload network error: {exc}", code="max_upload_error", status_code=502) from exc
         finally:
             if close_client:
                 await client.aclose()
@@ -133,8 +194,12 @@ class MaxBotClient:
         if marker is not None:
             params["marker"] = marker
         try:
-            resp = await client.get(
+            resp = await self._request_with_retry(
+                client,
+                "GET",
                 f"{self._settings.max_api_base_url.rstrip('/')}/updates",
+                error_code="max_updates_error",
+                error_prefix="MAX get_updates network error",
                 params=params,
                 headers={"Authorization": self._settings.max_bot_token},
                 timeout=float(safe_timeout) + 10.0,
@@ -146,8 +211,6 @@ class MaxBotClient:
                     status_code=502,
                 )
             return resp.json()
-        except httpx.HTTPError as exc:
-            raise AppError(f"MAX get_updates network error: {exc}", code="max_updates_error", status_code=502) from exc
         finally:
             if close_client:
                 await client.aclose()
@@ -166,19 +229,32 @@ class MaxBotClient:
         client = self._get_client()
         payload: dict[str, Any] = {"text": text[:MAX_TEXT_LENGTH]}
         if attachments:
-            payload["attachments"] = attachments
+            payload["attachments"] = attachments[:MAX_MEDIA_ATTACHMENTS]
         if text_format:
             payload["format"] = text_format
 
+        max_attempts = max(4, int(self._settings.max_retry_attempts) + 1)
         try:
-            for attempt in range(4):
-                resp = await client.post(
-                    f"{self._settings.max_api_base_url.rstrip('/')}/messages",
-                    params={"chat_id": str(chat_id)},
-                    headers={"Authorization": self._settings.max_bot_token},
-                    json=payload,
-                )
-                if resp.status_code == 400 and "attachment.not.ready" in resp.text and attempt < 3:
+            for attempt in range(max_attempts):
+                try:
+                    resp = await client.post(
+                        f"{self._settings.max_api_base_url.rstrip('/')}/messages",
+                        params={"chat_id": str(chat_id)},
+                        headers={"Authorization": self._settings.max_bot_token},
+                        json=payload,
+                    )
+                except (httpx.TimeoutException, httpx.ConnectError, httpx.NetworkError) as exc:
+                    if attempt + 1 < max_attempts:
+                        await asyncio.sleep(0.5 * (attempt + 1))
+                        continue
+                    raise AppError(f"MAX API network error: {exc}", code="max_send_error", status_code=502) from exc
+                except httpx.HTTPError as exc:
+                    raise AppError(f"MAX API network error: {exc}", code="max_send_error", status_code=502) from exc
+
+                if resp.status_code == 400 and "attachment.not.ready" in resp.text and attempt + 1 < max_attempts:
+                    await asyncio.sleep(0.5 * (attempt + 1))
+                    continue
+                if resp.status_code in {429, 500, 502, 503, 504} and attempt + 1 < max_attempts:
                     await asyncio.sleep(0.5 * (attempt + 1))
                     continue
                 if resp.status_code >= 400:
@@ -189,8 +265,6 @@ class MaxBotClient:
                     )
                 return resp.json() if resp.content else {"ok": True}
             raise AppError("MAX send_message failed: attachment.not.ready", code="max_send_error", status_code=502)
-        except httpx.HTTPError as exc:
-            raise AppError(f"MAX API network error: {exc}", code="max_send_error", status_code=502) from exc
         finally:
             if close_client:
                 await client.aclose()

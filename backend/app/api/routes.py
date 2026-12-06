@@ -23,6 +23,7 @@ from app.services.max_client import MaxBotClient
 from app.services.max_handler import process_max_update
 from app.services.onec_client import OneCClient
 from app.services.search_pipeline import ProductSearchPipeline
+from app.services.vision_provider import BaseVisionProvider, EasyOCRVisionProvider, FallbackVisionProvider
 
 router = APIRouter()
 
@@ -36,6 +37,22 @@ def get_onec_client(settings: Settings = Depends(get_settings)) -> OneCClient:
 
 def get_gigachat_client(settings: Settings = Depends(get_settings)) -> GigaChatClient:
     return GigaChatClient(settings)
+
+
+def get_easyocr_provider(settings: Settings = Depends(get_settings)) -> EasyOCRVisionProvider:
+    return EasyOCRVisionProvider(settings)
+
+
+def get_vision_provider(
+    settings: Settings = Depends(get_settings),
+    gigachat: GigaChatClient = Depends(get_gigachat_client),
+    easyocr: EasyOCRVisionProvider = Depends(get_easyocr_provider),
+) -> BaseVisionProvider:
+    return FallbackVisionProvider(
+        primary=gigachat,
+        fallback=easyocr,
+        fallback_enabled=settings.vision_fallback_enabled,
+    )
 
 
 def get_max_client(settings: Settings = Depends(get_settings)) -> MaxBotClient:
@@ -72,8 +89,9 @@ async def search_by_photo(
     file: UploadFile = File(...),
     limit: int = Form(5),
     include_image: bool = Form(True),
+    settings: Settings = Depends(get_settings),
     session: AsyncSession = Depends(get_db_session),
-    gigachat: GigaChatClient = Depends(get_gigachat_client),
+    vision_provider: BaseVisionProvider = Depends(get_vision_provider),
     onec: OneCClient = Depends(get_onec_client),
 ) -> PhotoSearchResponse:
     content_type = (file.content_type or "image/png").split(";")[0].strip().lower()
@@ -84,7 +102,12 @@ async def search_by_photo(
     if not image_bytes:
         raise ValidationBadRequestError("Uploaded image file is empty", code="empty_file")
 
-    pipeline = ProductSearchPipeline(gigachat=gigachat, onec=onec, session=session)
+    pipeline = ProductSearchPipeline(
+        vision_provider=vision_provider,
+        onec=onec,
+        session=session,
+        settings=settings,
+    )
     return await pipeline.search_by_photo(
         image_bytes=image_bytes,
         filename=file.filename or "upload.png",
@@ -134,13 +157,18 @@ async def list_search_logs(
     return [
         SearchLogRead(
             id=log.id,
+            user_id=log.user_id,
             source=log.source,
             external_user_id=log.external_user_id,
             external_chat_id=log.external_chat_id,
             status=log.status,
             image_filename=log.image_filename,
+            image_hash=log.image_hash,
+            vision_provider=log.vision_provider,
+            raw_ocr_text=log.raw_ocr_text,
             query_used=log.query_used,
             error_message=log.error_message,
+            execution_time_ms=log.execution_time_ms,
             total_found=log.total_found,
             created_at=log.created_at,
             results=[
@@ -168,7 +196,7 @@ async def max_webhook(
     x_max_bot_api_secret: str | None = Header(default=None),
     settings: Settings = Depends(get_settings),
     session: AsyncSession = Depends(get_db_session),
-    gigachat: GigaChatClient = Depends(get_gigachat_client),
+    vision_provider: BaseVisionProvider = Depends(get_vision_provider),
     onec: OneCClient = Depends(get_onec_client),
     max_client: MaxBotClient = Depends(get_max_client),
 ) -> dict[str, Any]:
@@ -182,7 +210,8 @@ async def max_webhook(
     return await process_max_update(
         payload,
         session=session,
-        gigachat=gigachat,
+        vision_provider=vision_provider,
         onec=onec,
         max_client=max_client,
+        settings=settings,
     )

@@ -13,6 +13,7 @@ from app.services.gigachat_client import GigaChatClient
 from app.services.max_client import MaxBotClient
 from app.services.max_handler import process_max_update
 from app.services.onec_client import OneCClient
+from app.services.vision_provider import EasyOCRVisionProvider, FallbackVisionProvider
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("max_polling")
@@ -24,7 +25,11 @@ async def run_polling() -> None:
     if not max_client.is_configured:
         raise RuntimeError("MAX_BOT_TOKEN is not set in .env")
 
-    gigachat = GigaChatClient(settings)
+    vision_provider = FallbackVisionProvider(
+        primary=GigaChatClient(settings),
+        fallback=EasyOCRVisionProvider(settings),
+        fallback_enabled=settings.vision_fallback_enabled,
+    )
     onec = OneCClient(settings)
     marker: int | None = None
     logger.info("Starting MAX Bot long polling...")
@@ -39,9 +44,10 @@ async def run_polling() -> None:
                     res = await process_max_update(
                         upd,
                         session=session,
-                        gigachat=gigachat,
+                        vision_provider=vision_provider,
                         onec=onec,
                         max_client=max_client,
+                        settings=settings,
                     )
                     logger.info("Processed MAX update: %s", res.get("mode") or res.get("status"))
             await asyncio.sleep(0.35)

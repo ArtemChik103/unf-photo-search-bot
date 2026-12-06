@@ -9,6 +9,7 @@ import httpx
 from app.core.config import Settings
 from app.core.errors import GigaChatError
 from app.schemas.catalog import RecognizedProduct
+from app.services.vision_provider import BaseVisionProvider
 
 VISION_PROMPT = """Ты ассистент магазина и склада. Внимательно изучи изображение товара и верни ТОЛЬКО валидный JSON (без пояснений и markdown) со следующими полями:
 {
@@ -34,8 +35,10 @@ def _extract_json_object(raw_text: str) -> dict:
     return json.loads(cleaned)
 
 
-class GigaChatClient:
+class GigaChatClient(BaseVisionProvider):
     """Async client for Sber GigaChat OAuth 2.0 + Vision API."""
+
+    provider_name = "gigachat"
 
     def __init__(self, settings: Settings, http_client: httpx.AsyncClient | None = None) -> None:
         self._settings = settings
@@ -124,46 +127,73 @@ class GigaChatClient:
 
         close_client = self._external_client is None
         client = self._get_client()
+        max_attempts = max(1, int(self._settings.vision_retry_attempts))
+        last_error: Exception | None = None
+        chat_resp: httpx.Response | None = None
         try:
-            for attempt in range(2):
-                token = await self._fetch_token(force_refresh=(attempt > 0))
+            for retry_idx in range(max_attempts):
                 try:
-                    file_id = await self._upload_file(client, token, image_bytes, filename, mime_type)
-                    chat_resp = await client.post(
-                        f"{self._settings.gigachat_api_url}/chat/completions",
-                        headers={
-                            "Authorization": f"Bearer {token}",
-                            "Content-Type": "application/json",
-                        },
-                        json={
-                            "model": self._settings.gigachat_model,
-                            "messages": [
-                                {
-                                    "role": "user",
-                                    "content": VISION_PROMPT,
-                                    "attachments": [file_id],
-                                }
-                            ],
-                            "temperature": 0.1,
-                            "max_tokens": 512,
-                        },
-                    )
-                    if chat_resp.status_code == 401 and attempt == 0:
-                        continue
-                    if chat_resp.status_code != 200:
-                        raise GigaChatError(
-                            f"GigaChat chat completion failed ({chat_resp.status_code}): {chat_resp.text[:300]}"
-                        )
+                    for attempt in range(2):
+                        token = await self._fetch_token(force_refresh=(attempt > 0 or retry_idx > 0))
+                        try:
+                            file_id = await self._upload_file(client, token, image_bytes, filename, mime_type)
+                            chat_resp = await client.post(
+                                f"{self._settings.gigachat_api_url}/chat/completions",
+                                headers={
+                                    "Authorization": f"Bearer {token}",
+                                    "Content-Type": "application/json",
+                                },
+                                json={
+                                    "model": self._settings.gigachat_model,
+                                    "messages": [
+                                        {
+                                            "role": "user",
+                                            "content": VISION_PROMPT,
+                                            "attachments": [file_id],
+                                        }
+                                    ],
+                                    "temperature": 0.1,
+                                    "max_tokens": 512,
+                                },
+                            )
+                            if chat_resp.status_code == 401 and attempt == 0:
+                                continue
+                            if chat_resp.status_code in {429, 500, 502, 503, 504}:
+                                raise GigaChatError(
+                                    f"GigaChat temporary error ({chat_resp.status_code}): {chat_resp.text[:300]}"
+                                )
+                            if chat_resp.status_code != 200:
+                                raise GigaChatError(
+                                    f"GigaChat chat completion failed ({chat_resp.status_code}): {chat_resp.text[:300]}"
+                                )
+                            break
+                        except PermissionError:
+                            if attempt == 0:
+                                continue
+                            raise GigaChatError("GigaChat authentication failed after token refresh")
                     break
-                except PermissionError:
-                    if attempt == 0:
+                except (httpx.TimeoutException, httpx.ConnectError, httpx.NetworkError) as exc:
+                    last_error = exc
+                    if retry_idx + 1 < max_attempts:
+                        await asyncio.sleep(0.4 * (retry_idx + 1))
                         continue
-                    raise GigaChatError("GigaChat authentication failed after token refresh")
+                    raise GigaChatError(f"GigaChat API network error: {exc}") from exc
+                except GigaChatError as exc:
+                    last_error = exc
+                    if retry_idx + 1 < max_attempts and any(
+                        code_str in exc.message for code_str in ("(429)", "(500)", "(502)", "(503)", "(504)", "OAuth connection error")
+                    ):
+                        await asyncio.sleep(0.4 * (retry_idx + 1))
+                        continue
+                    raise
         except httpx.HTTPError as exc:
             raise GigaChatError(f"GigaChat API network error: {exc}") from exc
         finally:
             if close_client:
                 await client.aclose()
+
+        if chat_resp is None:
+            raise GigaChatError(f"GigaChat did not return a response: {last_error}")
 
         content = (
             chat_resp.json()
@@ -176,12 +206,13 @@ class GigaChatClient:
 
         try:
             parsed = _extract_json_object(content)
-        except Exception as exc:
+        except Exception:
             return RecognizedProduct(
                 name=content[:120],
                 packaging_text=content[:500],
                 search_queries=[content[:80]],
                 raw_response=content,
+                provider=self.provider_name,
             )
 
         chars = parsed.get("characteristics") or []
@@ -200,4 +231,5 @@ class GigaChatClient:
             packaging_text=str(parsed.get("packaging_text") or "").strip(),
             search_queries=[str(q).strip() for q in queries if str(q).strip()],
             raw_response=content,
+            provider=self.provider_name,
         )

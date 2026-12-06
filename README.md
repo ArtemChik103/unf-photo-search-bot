@@ -7,7 +7,7 @@
 ## Стек и ключевые решения
 
 - **Веб-фреймворк**: `FastAPI` + `Uvicorn` (асинхронная обработка входящих запросов, Swagger UI, Webhook и Long Polling для MAX).
-- **ИИ / Компьютерное зрение**: `GigaChat API` (`GigaChat-Pro`) — загрузка изображения в `/api/v1/files` и структурированное распознавание в JSON (`category`, `name`, `color`, `characteristics`, `article`, `packaging_text`, `search_queries`).
+- **ИИ / Компьютерное зрение**: `BaseVisionProvider` (паттерн «Стратегия») — основной провайдер `GigaChat API` (`GigaChat-Pro`) с загрузкой изображения в `/api/v1/files` и локальный резерв `EasyOCRVisionProvider` (`easyocr`) на случай сбоя внешнего API; нормализация тегов (`tag_normalizer.py`) и многокритериальное переранжирование (`reranker.py`).
 - **Интеграция с 1С:УНФ**: собственное расширение `1c_extension/BotCatalog.cfe` с HTTP-сервисом `Бот_КаталогТоваров` (работает без снятия типовой конфигурации с поддержки), публикация на Apache 2.4.
 - **База данных и ORM**: **PostgreSQL** + **SQLAlchemy 2.0** (async) + миграции **Alembic**. SQLAlchemy выбран как стандартный промышленный ORM для Python с поддержкой строгой типизации моделей (`Mapped`), асинхронного драйвера `asyncpg` и удобного управления схемой БД через Alembic.
 - **Конфигурация и секреты**: загрузка переменных окружения из `.env` с помощью `load_dotenv()` (`load_env()` из `python-dotenv`).
@@ -23,23 +23,26 @@
 ├── assets/
 │   └── products/                     # Изображения 14 тестовых товаров
 ├── backend/
-│   ├── alembic/                      # Миграции БД PostgreSQL (таблицы search_logs, search_results)
+│   ├── alembic/                      # Миграции БД PostgreSQL (users, search_logs, search_results)
 │   ├── app/
 │   │   ├── api/routes.py             # REST API, Demo UI и MAX Webhook
 │   │   ├── core/
 │   │   │   ├── config.py             # load_env() через python-dotenv и Settings
 │   │   │   └── errors.py             # Исключения и глобальные обработчики ошибок
 │   │   ├── db/
-│   │   │   ├── models.py             # SQLAlchemy 2.0 модели SearchLog и SearchResult
-│   │   │   ├── repository.py         # Репозиторий доступа к данным
+│   │   │   ├── models.py             # SQLAlchemy 2.0 модели User, SearchLog и SearchResult
+│   │   │   ├── repository.py         # Репозитории UserRepository и SearchRepository
 │   │   │   └── session.py            # Асинхронный движок и сессии БД
 │   │   ├── schemas/catalog.py        # Pydantic-схемы
 │   │   ├── services/
-│   │   │   ├── gigachat_client.py    # OAuth 2.0 и Vision API GigaChat
-│   │   │   ├── onec_client.py        # Клиент HTTP-сервиса 1С:УНФ
-│   │   │   ├── max_client.py         # Клиент MAX Bot API (send_message, get_updates, download)
-│   │   │   ├── max_handler.py        # Обработчик сообщений/фото MAX (Webhook + Polling)
-│   │   │   └── search_pipeline.py    # Оркестратор: ИИ -> 1С -> БД
+│   │   │   ├── vision_provider.py    # BaseVisionProvider, EasyOCRVisionProvider, FallbackVisionProvider
+│   │   │   ├── gigachat_client.py    # OAuth 2.0 и Vision API GigaChat (с ретраями)
+│   │   │   ├── tag_normalizer.py     # Очистка шума и нормализация тегов/артикулов/цветов
+│   │   │   ├── reranker.py           # Переранжирование кандидатов из 1С на стороне Python
+│   │   │   ├── onec_client.py        # Клиент HTTP-сервиса 1С:УНФ (с ретраями)
+│   │   │   ├── max_client.py         # Клиент MAX Bot API (send_message, upload_image, get_updates)
+│   │   │   ├── max_handler.py        # Обработчик MAX (вложения фото из 1С, подсказки и крайние случаи)
+│   │   │   └── search_pipeline.py    # Оркестратор: качество фото -> ИИ/OCR -> 1С -> ранжирование -> БД
 │   │   ├── static/index.html         # Веб-форма для тестирования поиска по фото
 │   │   └── main.py                   # Точка входа FastAPI
 │   ├── tests/                        # Unit и интеграционные тесты (pytest)
@@ -84,6 +87,12 @@
 | `GIGACHAT_SCOPE` | Нет | Область доступа токена GigaChat API | `GIGACHAT_API_PERS` |
 | `GIGACHAT_MODEL` | Нет | Модель GigaChat с поддержкой изображений | `GigaChat-Pro` |
 | `GIGACHAT_VERIFY_SSL` | Нет | Проверка SSL-сертификата Минцифры (`true`/`false`) | `false` |
+| `VISION_FALLBACK_ENABLED` | Нет | Включить автоматический локальный резерв `EasyOCR` при сбое GigaChat | `true` |
+| `EASYOCR_LANGUAGES` | Нет | Языки распознавания текста для `EasyOCR` (через запятую) | `ru,en` |
+| `EASYOCR_GPU` | Нет | Использовать CUDA GPU для `EasyOCR` (`true`/`false`) | `false` |
+| `VISION_RETRY_ATTEMPTS` | Нет | Количество попыток запроса к GigaChat при временных сетевых сбоях | `2` |
+| `ONEC_RETRY_ATTEMPTS` | Нет | Количество попыток запроса к 1С HTTP-сервису при сбоях 502/503/504 | `2` |
+| `MAX_RETRY_ATTEMPTS` | Нет | Количество повторов при временных сбоях и `429` в MAX Bot API | `3` |
 | `MAX_BOT_TOKEN` | Для бота MAX | Токен чат-бота из платформы MAX (`business.max.ru`) | `your_max_bot_token` |
 | `MAX_API_BASE_URL` | Нет | Базовый URL Bot API мессенджера MAX (актуальный с 19.07.2026) | `https://platform-api2.max.ru` |
 | `MAX_ROOT_CA_PATH` | Для прод/Linux | Путь к корневому сертификату Минцифры (`russian_trusted_root_ca.pem`) для TLS | *(пусто, если в системном хранилище)* |

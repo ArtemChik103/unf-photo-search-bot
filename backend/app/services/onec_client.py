@@ -1,3 +1,4 @@
+import asyncio
 from typing import Any
 import httpx
 
@@ -31,14 +32,26 @@ class OneCClient:
         close_client = self._external_client is None
         client = self._get_client()
         url = path if self._external_client is None else f"{self._settings.onec_base_url.rstrip('/')}{path}"
+        max_attempts = max(1, int(self._settings.onec_retry_attempts))
         try:
-            resp = await client.request(method, url, **kwargs)
-        except httpx.HTTPError as exc:
-            raise OneCServiceError(f"1C HTTP service unreachable: {exc}") from exc
+            for attempt in range(max_attempts):
+                try:
+                    resp = await client.request(method, url, **kwargs)
+                    if resp.status_code in {502, 503, 504} and attempt + 1 < max_attempts:
+                        await asyncio.sleep(0.3 * (attempt + 1))
+                        continue
+                    return resp
+                except (httpx.TimeoutException, httpx.ConnectError, httpx.NetworkError) as exc:
+                    if attempt + 1 < max_attempts:
+                        await asyncio.sleep(0.3 * (attempt + 1))
+                        continue
+                    raise OneCServiceError(f"1C HTTP service unreachable: {exc}") from exc
+                except httpx.HTTPError as exc:
+                    raise OneCServiceError(f"1C HTTP service unreachable: {exc}") from exc
+            raise OneCServiceError("1C HTTP service request failed after retries")
         finally:
             if close_client:
                 await client.aclose()
-        return resp
 
     async def ping(self) -> dict[str, Any]:
         resp = await self._request("GET", "/v1/ping")

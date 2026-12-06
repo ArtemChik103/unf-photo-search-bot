@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 
 class RecognizedProduct(BaseModel):
-    """Structured vision recognition output from GigaChat."""
+    """Structured vision recognition output from a Vision provider."""
 
     category: str = ""
     name: str = ""
@@ -14,6 +14,8 @@ class RecognizedProduct(BaseModel):
     packaging_text: str = ""
     search_queries: list[str] = Field(default_factory=list)
     raw_response: str = ""
+    raw_ocr_text: str = ""
+    provider: str = ""
 
 
 class WarehouseStock(BaseModel):
@@ -47,6 +49,9 @@ class PhotoSearchResponse(BaseModel):
     log_id: int
     status: str
     query_used: str
+    image_hash: str = ""
+    execution_time_ms: int | None = None
+    vision_provider: str = ""
     recognition: RecognizedProduct
     total: int
     items: list[ProductCard]
@@ -79,13 +84,18 @@ class SearchResultLogItem(BaseModel):
 
 class SearchLogRead(BaseModel):
     id: int
+    user_id: int | None = None
     source: str
     external_user_id: str | None = None
     external_chat_id: str | None = None
     status: str
     image_filename: str | None = None
+    image_hash: str | None = None
+    vision_provider: str | None = None
+    raw_ocr_text: str | None = None
     query_used: str | None = None
     error_message: str | None = None
+    execution_time_ms: int | None = None
     total_found: int
     created_at: datetime
     results: list[SearchResultLogItem] = Field(default_factory=list)
