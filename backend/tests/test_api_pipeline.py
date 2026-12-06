@@ -143,3 +143,40 @@ async def test_photo_search_and_max_webhook_persists_logs(tmp_path):
 
 def test_load_env_helper_runs_cleanly():
     load_env()
+    assert Settings().max_api_base_url.startswith("https://platform-api2.max.ru")
+
+
+@pytest.mark.asyncio
+async def test_max_client_upload_and_attachment_not_ready_retry():
+    send_attempts = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal send_attempts
+        if request.url.path == "/uploads":
+            assert request.url.params["type"] == "image"
+            assert request.headers["Authorization"] == "tok-test"
+            return httpx.Response(200, json={"url": "https://iu.oneme.ru/upload.do?id=1"})
+        if str(request.url).startswith("https://iu.oneme.ru/upload.do"):
+            return httpx.Response(200, json={"token": "img-tok-99"})
+        if request.url.path == "/messages":
+            send_attempts += 1
+            if send_attempts == 1:
+                return httpx.Response(
+                    400,
+                    json={"code": "attachment.not.ready", "message": "Key: errors.process.attachment.file.not.processed"},
+                )
+            return httpx.Response(200, json={"message": {"body": {"mid": "m1"}}})
+        return httpx.Response(404)
+
+    settings = Settings(max_bot_token="tok-test")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http_client:
+        client = MaxBotClient(settings, http_client=http_client)
+        token = await client.upload_image(b"pngbytes", "item.png", "image/png")
+        assert token == "img-tok-99"
+        res = await client.send_message(
+            chat_id=123,
+            text="Товар найден",
+            attachments=[{"type": "image", "payload": {"token": token}}],
+        )
+        assert send_attempts == 2
+        assert res["message"]["body"]["mid"] == "m1"

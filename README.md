@@ -84,11 +84,12 @@
 | `GIGACHAT_SCOPE` | Нет | Область доступа токена GigaChat API | `GIGACHAT_API_PERS` |
 | `GIGACHAT_MODEL` | Нет | Модель GigaChat с поддержкой изображений | `GigaChat-Pro` |
 | `GIGACHAT_VERIFY_SSL` | Нет | Проверка SSL-сертификата Минцифры (`true`/`false`) | `false` |
-| `MAX_BOT_TOKEN` | Для бота MAX | Токен чат-бота из платформы MAX (`platform-api.max.ru`) | `your_max_bot_token` |
-| `MAX_API_BASE_URL` | Нет | Базовый URL Bot API мессенджера MAX | `https://platform-api.max.ru` |
+| `MAX_BOT_TOKEN` | Для бота MAX | Токен чат-бота из платформы MAX (`business.max.ru`) | `your_max_bot_token` |
+| `MAX_API_BASE_URL` | Нет | Базовый URL Bot API мессенджера MAX (актуальный с 19.07.2026) | `https://platform-api2.max.ru` |
+| `MAX_ROOT_CA_PATH` | Для прод/Linux | Путь к корневому сертификату Минцифры (`russian_trusted_root_ca.pem`) для TLS | *(пусто, если в системном хранилище)* |
 | `MAX_WEBHOOK_SECRET` | Нет | Секретный заголовок `X-Max-Bot-Api-Secret` для защиты Webhook | `my_webhook_secret` |
 | `MAX_USE_POLLING` | Нет | Включение режима Long Polling вместо Webhook (`true`/`false`) | `false` |
-| `MAX_POLL_TIMEOUT_SECONDS` | Нет | Таймаут ожидания обновлений в режиме Long Polling (сек) | `30` |
+| `MAX_POLL_TIMEOUT_SECONDS` | Нет | Таймаут ожидания обновлений в режиме Long Polling (0–90 сек) | `30` |
 
 *\* Достаточно указать `GIGACHAT_AUTH_KEY` или пару `GIGACHAT_CLIENT_ID` + `GIGACHAT_CLIENT_SECRET`.*
 
@@ -114,7 +115,8 @@ GIGACHAT_MODEL=GigaChat-Pro
 GIGACHAT_VERIFY_SSL=false
 
 MAX_BOT_TOKEN=your_max_bot_token
-MAX_API_BASE_URL=https://platform-api.max.ru
+MAX_API_BASE_URL=https://platform-api2.max.ru
+MAX_ROOT_CA_PATH=
 MAX_WEBHOOK_SECRET=your_secret_if_webhook_used
 MAX_USE_POLLING=true
 MAX_POLL_TIMEOUT_SECONDS=30

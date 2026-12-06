@@ -1,3 +1,4 @@
+import hmac
 from pathlib import Path
 from typing import Any
 from fastapi import APIRouter, Depends, File, Form, Header, Query, Request, Response, UploadFile
@@ -171,7 +172,10 @@ async def max_webhook(
     onec: OneCClient = Depends(get_onec_client),
     max_client: MaxBotClient = Depends(get_max_client),
 ) -> dict[str, Any]:
-    if settings.max_webhook_secret and x_max_bot_api_secret != settings.max_webhook_secret:
+    if settings.max_webhook_secret and (
+        not x_max_bot_api_secret
+        or not hmac.compare_digest(x_max_bot_api_secret, settings.max_webhook_secret)
+    ):
         raise ValidationBadRequestError("Invalid webhook secret", code="invalid_webhook_secret")
 
     payload = await request.json()

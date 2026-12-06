@@ -47,7 +47,8 @@ class Settings(BaseSettings):
     gigachat_timeout_seconds: float = 45.0
 
     max_bot_token: str = ""
-    max_api_base_url: str = "https://platform-api.max.ru"
+    max_api_base_url: str = "https://platform-api2.max.ru"
+    max_root_ca_path: str = ""
     max_webhook_secret: str = ""
     max_use_polling: bool = False
     max_poll_timeout_seconds: int = 30

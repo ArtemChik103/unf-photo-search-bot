@@ -72,7 +72,7 @@
 - **Конфигурация:** **python-dotenv** (`load_dotenv()` через `load_env()`) + **pydantic-settings**.
 - **HTTP-клиент:** **httpx** (асинхронные вызовы к MAX Bot API, GigaChat API и 1С:УНФ).
 - **Платформа 1С:** **1С:Предприятие 8.5.1 (учебная)**, конфигурация «1С:Управление нашей фирмой 3.0.13», публикация на **Apache 2.4** (`wsap24t.dll`, порт `8081`).
-- **Мессенджер:** **MAX Bot API** (`https://platform-api.max.ru`), режимы Webhook и Long Polling.
+- **Мессенджер:** **MAX Bot API** (`https://platform-api2.max.ru`, обязательный хост с 19.07.2026; TLS через корневой сертификат Минцифры, авторизация `Authorization: <token>`, лимит 30 req/s, `type=image`), режимы Webhook (`POST /subscriptions`, порт 443, `X-Max-Bot-Api-Secret` через `hmac.compare_digest`) и Long Polling (`GET /updates`, интервал ≥ 300 мс).
 
 ---
 
@@ -165,8 +165,8 @@ erDiagram
 ### Спринт 2: Сервисный слой БД, тестовые данные 1С, базовый сервер и клиент MAX
 - [x] **Задача 2.1 (Слой доступа к БД):** Применена миграция `0001_initial_search_tables` в PostgreSQL 19 (`unf_bot`), реализован `SearchRepository`.
 - [x] **Задача 2.2 (Подготовка базы 1С:УНФ):** В 1С:УНФ созданы 14 товаров по 5 категориям с ценами, характеристиками, остатками на 2 складах и PNG-изображениями (`scripts/seed_unf.py`, `assets/products/`).
-- [x] **Задача 2.3 (Клиент MAX Bot API):** Реализован `MaxBotClient` (`backend/app/services/max_client.py`): отправка сообщений, скачивание вложений, `get_updates` (Long Polling в `scripts/run_max_polling.py`).
-- [x] **Задача 2.4 (Эндпоинт Webhook и обработчик):** Реализован `POST /api/v1/webhook/max` (`backend/app/api/routes.py`, `backend/app/services/max_handler.py`), а также веб-форма `/` и REST API `/api/v1/search/photo`, `/api/v1/search/text`.
+- [x] **Задача 2.3 (Клиент MAX Bot API):** Реализован `MaxBotClient` (`backend/app/services/max_client.py`) под актуальный API `https://platform-api2.max.ru`: отправка сообщений (до 4000 символов, без списков в Markdown), ретрай при `attachment.not.ready`, двухшаговая загрузка `POST /uploads?type=image`, скачивание вложений, поддержка `MAX_ROOT_CA_PATH` (сертификат Минцифры) и `get_updates` (Long Polling в `scripts/run_max_polling.py` с паузой ≥ 300 мс).
+- [x] **Задача 2.4 (Эндпоинт Webhook и обработчик):** Реализован `POST /api/v1/webhook/max` с проверкой `X-Max-Bot-Api-Secret` через `hmac.compare_digest` (`backend/app/api/routes.py`, `backend/app/services/max_handler.py`), а также веб-форма `/` и REST API `/api/v1/search/photo`, `/api/v1/search/text`.
 - [ ] **Дополнительно (опционально):** Добавить таблицу `users` и `UserRepository` отдельной миграцией Alembic, если потребуется учёт профилей пользователей MAX.
 
 ### Спринт 3: Модуль компьютерного зрения и HTTP-сервис 1С
@@ -180,7 +180,7 @@ erDiagram
 ### Спринт 4: Сквозная интеграция, сопоставление номенклатуры и живой бот MAX
 - [x] **Задача 4.1 (Поисковый клиент 1С):** Реализован `OneCClient` (`backend/app/services/onec_client.py`).
 - [~] **Задача 4.2 (Алгоритм сопоставления):** Реализовано базовое ранжирование в 1С (`score`) и объединение результатов в `ProductSearchPipeline`. *Осталось добавить расширенный скоринг/переранжирование на стороне Python (нечеткое совпадение, приоритет цвета/категории/характеристик).*
-- [~] **Задача 4.3 (Сквозной конвейер с MAX):** Код маршрутизации `MAX → ИИ → 1С:УНФ → MAX` готов и проверен через mock-тесты и через веб-интерфейс с живыми GigaChat + 1С (`e2e_verify.py`). *Осталось подключить реальный `MAX_BOT_TOKEN`, добавить загрузку и отправку фото карточки товара из 1С в ответное сообщение MAX (`POST /uploads`) и проверить на живом чате MAX.*
+- [~] **Задача 4.3 (Сквозной конвейер с MAX):** Код маршрутизации `MAX → ИИ → 1С:УНФ → MAX` и `MaxBotClient.upload_image` (`POST /uploads?type=image`) готовы и проверены через mock-тесты и веб-интерфейс (`e2e_verify.py`). *Осталось подключить реальный `MAX_BOT_TOKEN`, встроить в `max_handler.py` прикрепление фото карточки из 1С к ответному сообщению в MAX (учитывая, что `attachments[]` отображаются отдельно от текста) и проверить на живом чате MAX.*
 - [ ] **Задача 4.4 (Обработка крайних случаев):** Доработать сценарии размытых/нераспознанных фото, повторных попыток (`retry`) при временных сетевых сбоях и понятных подсказок пользователю в MAX.
 
 ### Спринт 5: Отказоустойчивость, тестирование, финальная документация и защита
@@ -199,4 +199,4 @@ erDiagram
 
 ## Спецификация файла `.env`
 
-Актуальный шаблон находится в `.env.example`, а подробная таблица всех переменных (`APP_NAME`, `APP_ENV`, `LOG_LEVEL`, `DATABASE_URL`, `ONEC_*`, `GIGACHAT_*`, `MAX_*`) — в `README.md`.
+Актуальный шаблон находится в `.env.example`, а подробная таблица всех переменных (`APP_NAME`, `APP_ENV`, `LOG_LEVEL`, `DATABASE_URL`, `ONEC_*`, `GIGACHAT_*`, `MAX_BOT_TOKEN`, `MAX_API_BASE_URL=https://platform-api2.max.ru`, `MAX_ROOT_CA_PATH`, `MAX_WEBHOOK_SECRET`, `MAX_USE_POLLING`, `MAX_POLL_TIMEOUT_SECONDS`) — в `README.md`.

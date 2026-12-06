@@ -44,6 +44,7 @@ async def run_polling() -> None:
                         max_client=max_client,
                     )
                     logger.info("Processed MAX update: %s", res.get("mode") or res.get("status"))
+            await asyncio.sleep(0.35)
         except asyncio.CancelledError:
             break
         except Exception as exc:
