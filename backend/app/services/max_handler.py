@@ -124,7 +124,11 @@ async def _safe_send(
 ) -> dict[str, Any]:
     if not (chat_id and max_client.is_configured):
         return {"skipped": True}
-    return await max_client.send_message(chat_id=chat_id, text=text, attachments=attachments or None)
+    try:
+        return await max_client.send_message(chat_id=chat_id, text=text, attachments=attachments or None)
+    except AppError as exc:
+        logger.warning("Failed to deliver message to MAX chat %s: %s", chat_id, exc.message)
+        return {"ok": False, "error": exc.code, "detail": exc.message}
 
 
 async def process_max_update(

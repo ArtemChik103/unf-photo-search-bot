@@ -31,8 +31,9 @@ async def run_polling() -> None:
         fallback_enabled=settings.vision_fallback_enabled,
     )
     onec = OneCClient(settings)
+    me = await max_client.get_me()
     marker: int | None = None
-    logger.info("Starting MAX Bot long polling...")
+    logger.info("Connected MAX Bot @%s (user_id=%s). Starting long polling...", me.get("username"), me.get("user_id"))
 
     while True:
         try:

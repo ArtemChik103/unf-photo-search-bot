@@ -71,7 +71,7 @@ async def test_photo_search_and_max_webhook_persists_logs(tmp_path):
     app.dependency_overrides[get_db_session] = override_db
     app.dependency_overrides[get_gigachat_client] = lambda: FakeGigaChat()
     app.dependency_overrides[get_onec_client] = lambda: FakeOneC()
-    app.dependency_overrides[get_max_client] = lambda: FakeMax(Settings())
+    app.dependency_overrides[get_max_client] = lambda: FakeMax(Settings(max_bot_token=""))
 
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         health = await client.get("/health")

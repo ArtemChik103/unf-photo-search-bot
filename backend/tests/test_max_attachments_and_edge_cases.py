@@ -282,3 +282,35 @@ async def test_onec_and_max_clients_retry_on_transient_errors():
         updates = await max_client.get_updates(marker=5)
         assert max_attempts == 2
         assert updates["marker"] == 10
+
+
+@pytest.mark.asyncio
+async def test_max_client_get_me_and_ssl_context():
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/me"
+        assert request.headers["Authorization"] == "tok-me"
+        return httpx.Response(200, json={"user_id": 611496011, "username": "se15108981_bot", "is_bot": True})
+
+    settings = Settings(max_bot_token="tok-me")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http_client:
+        client = MaxBotClient(settings, http_client=http_client)
+        me = await client.get_me()
+        assert me["username"] == "se15108981_bot"
+        ctx = client._build_ssl_context()
+        assert ctx is not None
+
+
+@pytest.mark.asyncio
+async def test_max_client_upload_image_parses_photos_map():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/uploads":
+            return httpx.Response(200, json={"url": "https://iu.oneme.ru/uploadImage?r=abc"})
+        if str(request.url).startswith("https://iu.oneme.ru/uploadImage"):
+            return httpx.Response(200, json={"photos": {"0": {"token": "tok-from-photos-map"}}})
+        return httpx.Response(404)
+
+    settings = Settings(max_bot_token="tok-up")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http_client:
+        client = MaxBotClient(settings, http_client=http_client)
+        token = await client.upload_image(b"pngdata", "item.png", "image/png")
+        assert token == "tok-from-photos-map"

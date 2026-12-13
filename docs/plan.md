@@ -18,10 +18,10 @@
   - База данных **PostgreSQL 19** (`unf_bot`), модели SQLAlchemy 2.0 (`User`, `SearchLog`, `SearchResult`), миграции Alembic (`0001_initial_search_tables`, `0002_users_and_search_metrics` с `image_hash`, `execution_time_ms`, `raw_ocr_text`, `vision_provider`), асинхронные репозитории `UserRepository` и `SearchRepository`.
   - Учебная информационная база **1С:УНФ 3.0.13** наполнена 14 тестовыми товарами (5 категорий, характеристики, цены, остатки на 2 складах, PNG-изображения).
   - Расширение 1С `1c_extension/BotCatalog.cfe` с HTTP-сервисом `Бот_КаталогТоваров` (`/v1/ping`, `/v1/search`, `/v1/item/{id}`, `/v1/item/{id}/image`), опубликовано на Apache 2.4 (`wsap24t.dll`, порт `8081`).
-  - Бэкенд **FastAPI** (`backend/app/`): паттерн «Стратегия» (`BaseVisionProvider`), основной `GigaChatClient` (`GigaChat-Pro`) и локальный резерв `EasyOCRVisionProvider` (`FallbackVisionProvider`), нормализация тегов и фильтрация шума (`tag_normalizer.py`), переранжирование на Python (`reranker.py`), `OneCClient` и `MaxBotClient` с ретраями при временных сбоях, `max_handler.py` с прикреплением фото карточек из 1С и обработкой размытых/нераспознанных фото, глобальная обработка ошибок и веб-форма `/`.
-  - Расширенный набор тестов `pytest` (`15 passed`: Vision Strategy + EasyOCR, нормализация тегов, переранжирование, вложения MAX, метрики БД, ретраи, крайние случаи) и сквозная живая проверка `scripts/e2e_verify.py` (Apache + 1С + FastAPI + GigaChat + PostgreSQL).
-- **Осталось доделать (после прохождения модерации бота MAX):**
-  - Подключение реального `MAX_BOT_TOKEN` и проверка живого сценария в чате мессенджера MAX.
+  - Бэкенд **FastAPI** (`backend/app/`): паттерн «Стратегия» (`BaseVisionProvider`), основной `GigaChatClient` (`GigaChat-Pro`, автоконвертация WebP→PNG) и локальный резерв `EasyOCRVisionProvider` (`FallbackVisionProvider`), нормализация тегов и фильтрация шума (`tag_normalizer.py`), переранжирование на Python (`reranker.py`), `OneCClient` и `MaxBotClient` (TLS с хранилищем ОС + `certifi` + `MAX_ROOT_CA_PATH`, загрузка фото и разбор `photos` ответа MAX) с ретраями при временных сбоях, `max_handler.py` с прикреплением фото карточек из 1С и обработкой размытых/нераспознанных фото, глобальная обработка ошибок и веб-форма `/`.
+  - Подключён реальный `MAX_BOT_TOKEN` (`@se15108981_bot`), проведена живая проверка в мессенджере MAX в режиме Long Polling (`scripts/run_max_polling.py`): распознавание фото через GigaChat, поиск по тексту, возврат карточек с фото из 1С:УНФ.
+  - Расширенный набор тестов `pytest` (`18 passed`: Vision Strategy + EasyOCR, конвертация WebP→PNG, нормализация тегов, переранжирование, вложения и TLS MAX, метрики БД, ретраи, крайние случаи) и сквозная живая проверка `scripts/e2e_verify.py` (Apache + 1С + FastAPI + GigaChat + PostgreSQL).
+- **Осталось доделать:**
   - Финальная видео-демонстрация работы проекта.
 
 ---
@@ -191,14 +191,14 @@ erDiagram
 ### Спринт 4: Сквозная интеграция, сопоставление номенклатуры и живой бот MAX
 - [x] **Задача 4.1 (Поисковый клиент 1С):** Реализован `OneCClient` (`backend/app/services/onec_client.py`).
 - [x] **Задача 4.2 (Алгоритм сопоставления):** Реализовано базовое ранжирование в 1С (`score`), объединение результатов в `ProductSearchPipeline` и расширенный скоринг/переранжирование на стороне Python (`backend/app/services/reranker.py`: нечеткое совпадение `SequenceMatcher`, приоритет артикула, цвета, категории, характеристик и наличия).
-- [~] **Задача 4.3 (Сквозной конвейер с MAX):** Код маршрутизации `MAX → ИИ → 1С:УНФ → MAX`, `MaxBotClient.upload_image` (`POST /uploads?type=image`) и прикрепление фото карточек из 1С (`_prepare_product_attachments` в `max_handler.py`) реализованы и проверены автотестами с `httpx.MockTransport`. *Осталось подключить реальный `MAX_BOT_TOKEN` после модерации и проверить живой чат MAX.*
+- [x] **Задача 4.3 (Сквозной конвейер с MAX):** Код маршрутизации `MAX → ИИ → 1С:УНФ → MAX`, `MaxBotClient.upload_image` (`POST /uploads?type=image`, разбор `photos`), TLS-проверка Минцифры (`_build_ssl_context`), конвертация `WEBP → PNG` для GigaChat и прикрепление фото карточек из 1С (`_prepare_product_attachments` в `max_handler.py`) реализованы, покрыты автотестами и проверены в живом чате бота `@se15108981_bot` в MAX.
 - [x] **Задача 4.4 (Обработка крайних случаев):** Реализованы проверка качества и размытости изображений (`inspect_image_quality`), обработка нераспознанных/пустых фото и неподдерживаемых вложений, повторные попытки (`retry`) при временных сетевых сбоях/5xx/429 и понятные подсказки пользователю в MAX.
 
 ### Спринт 5: Отказоустойчивость, тестирование, финальная документация и защита
 - [x] **Задача 5.1 (Базовая отказоустойчивость):** Реализованы глобальные обработчики ошибок (`backend/app/core/errors.py`), запись статуса `FAILED`, `error_message`, `execution_time_ms`, `image_hash`, `raw_ocr_text` и `vision_provider` в `search_logs`.
 - [x] **Задача 5.2 (Автотесты):** Написаны и пройдены тесты `pytest` (`backend/tests/`), включая `BaseVisionProvider` / `EasyOCR`, нормализацию тегов, переранжирование, отправку вложений MAX, метрики БД, ретраи и крайние случаи.
 - [x] **Задача 5.3 (Документация):** Обновлён `README.md` (стек, `.env`, PostgreSQL, публикация 1С, запуск тестов) и `.env.example`.
-- [ ] **Задача 5.4 (Финализация и демонстрация):** Зафиксировать итоговые доработки в GitHub и снять финальную видео-демонстрацию работы системы после получения `MAX_BOT_TOKEN`.
+- [~] **Задача 5.4 (Финализация и демонстрация):** Итоговые доработки зафиксированы в GitHub; осталось снять финальную видео-демонстрацию работы системы (Спринт 5).
 
 ---
 

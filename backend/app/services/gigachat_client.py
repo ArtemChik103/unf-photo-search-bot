@@ -1,10 +1,12 @@
 import asyncio
 import base64
+from io import BytesIO
 import json
 import re
 import time
 import uuid
 import httpx
+from PIL import Image, UnidentifiedImageError
 
 from app.core.config import Settings
 from app.core.errors import GigaChatError
@@ -21,6 +23,30 @@ VISION_PROMPT = """Ты ассистент магазина и склада. В�
   "packaging_text": "весь читаемый текст, надписи и бренды с товара или упаковки",
   "search_queries": ["короткий запрос 1", "короткий запрос 2", "короткий запрос 3"]
 }"""
+
+
+def _normalize_image_for_gigachat(
+    image_bytes: bytes,
+    filename: str,
+    mime_type: str,
+) -> tuple[bytes, str, str]:
+    """Convert unsupported formats (e.g. WEBP from MAX CDN) to PNG for GigaChat /files."""
+    try:
+        with Image.open(BytesIO(image_bytes)) as img:
+            fmt = (img.format or "").upper()
+            if fmt == "JPEG":
+                stem = filename.rsplit(".", 1)[0] or "product"
+                return image_bytes, f"{stem}.jpg", "image/jpeg"
+            if fmt == "PNG":
+                stem = filename.rsplit(".", 1)[0] or "product"
+                return image_bytes, f"{stem}.png", "image/png"
+            buf = BytesIO()
+            converted = img.convert("RGBA" if img.mode in {"RGBA", "LA", "P"} else "RGB")
+            converted.save(buf, format="PNG")
+            stem = filename.rsplit(".", 1)[0] or "product"
+            return buf.getvalue(), f"{stem}.png", "image/png"
+    except (UnidentifiedImageError, OSError):
+        return image_bytes, filename, mime_type
 
 
 def _extract_json_object(raw_text: str) -> dict:
@@ -125,6 +151,10 @@ class GigaChatClient(BaseVisionProvider):
         if not image_bytes:
             raise GigaChatError("Empty image payload", code="empty_image", status_code=400)
 
+        upload_bytes, upload_name, upload_mime = _normalize_image_for_gigachat(
+            image_bytes, filename, mime_type
+        )
+
         close_client = self._external_client is None
         client = self._get_client()
         max_attempts = max(1, int(self._settings.vision_retry_attempts))
@@ -136,7 +166,9 @@ class GigaChatClient(BaseVisionProvider):
                     for attempt in range(2):
                         token = await self._fetch_token(force_refresh=(attempt > 0 or retry_idx > 0))
                         try:
-                            file_id = await self._upload_file(client, token, image_bytes, filename, mime_type)
+                            file_id = await self._upload_file(
+                                client, token, upload_bytes, upload_name, upload_mime
+                            )
                             chat_resp = await client.post(
                                 f"{self._settings.gigachat_api_url}/chat/completions",
                                 headers={

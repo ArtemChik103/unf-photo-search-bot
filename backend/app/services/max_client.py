@@ -1,5 +1,7 @@
 import asyncio
+import ssl
 from typing import Any
+import certifi
 import httpx
 
 from app.core.config import Settings
@@ -68,11 +70,45 @@ class MaxBotClient:
     def is_configured(self) -> bool:
         return bool(self._settings.max_bot_token)
 
+    def _build_ssl_context(self) -> ssl.SSLContext:
+        """Trust OS root store (including Windows Russian Trusted Root CA), certifi, and optional MAX_ROOT_CA_PATH."""
+        ctx = ssl.create_default_context()
+        ctx.load_verify_locations(cafile=certifi.where())
+        ca_path = self._settings.max_root_ca_path.strip()
+        if ca_path:
+            ctx.load_verify_locations(cafile=ca_path)
+        return ctx
+
     def _get_client(self) -> httpx.AsyncClient:
         if self._external_client is not None:
             return self._external_client
-        verify: str | bool = self._settings.max_root_ca_path.strip() or True
-        return httpx.AsyncClient(timeout=20.0, verify=verify)
+        return httpx.AsyncClient(timeout=20.0, verify=self._build_ssl_context())
+
+    async def get_me(self) -> dict[str, Any]:
+        """Fetch current bot profile via GET /me."""
+        if not self.is_configured:
+            raise AppError("MAX_BOT_TOKEN is not set", code="max_not_configured", status_code=500)
+        close_client = self._external_client is None
+        client = self._get_client()
+        try:
+            resp = await self._request_with_retry(
+                client,
+                "GET",
+                f"{self._settings.max_api_base_url.rstrip('/')}/me",
+                error_code="max_me_error",
+                error_prefix="MAX /me network error",
+                headers={"Authorization": self._settings.max_bot_token},
+            )
+            if resp.status_code >= 400:
+                raise AppError(
+                    f"MAX /me failed ({resp.status_code}): {resp.text[:300]}",
+                    code="max_me_error",
+                    status_code=502,
+                )
+            return resp.json()
+        finally:
+            if close_client:
+                await client.aclose()
 
     async def _request_with_retry(
         self,
@@ -175,7 +211,14 @@ class MaxBotClient:
                     code="max_upload_error",
                     status_code=502,
                 )
-            token = up_resp.json().get("token") or init_data.get("token")
+            up_data = up_resp.json()
+            token = up_data.get("token")
+            if not token and isinstance(up_data.get("photos"), dict):
+                for photo_entry in up_data["photos"].values():
+                    if isinstance(photo_entry, dict) and photo_entry.get("token"):
+                        token = photo_entry["token"]
+                        break
+            token = token or init_data.get("token")
             if not token:
                 raise AppError("MAX upload response missing token", code="max_upload_error", status_code=502)
             return str(token)

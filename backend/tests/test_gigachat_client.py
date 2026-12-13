@@ -56,3 +56,35 @@ async def test_gigachat_empty_image_raises_validation_error():
     with pytest.raises(GigaChatError) as exc_info:
         await client.recognize_product(b"", "empty.png", "image/png")
     assert exc_info.value.code == "empty_image"
+
+
+@pytest.mark.asyncio
+async def test_gigachat_converts_webp_to_png_before_upload():
+    from io import BytesIO
+    from PIL import Image
+
+    webp_buf = BytesIO()
+    Image.new("RGB", (40, 40), (10, 20, 30)).save(webp_buf, format="WEBP")
+    uploaded_bytes = b""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal uploaded_bytes
+        if str(request.url).endswith("/oauth"):
+            return httpx.Response(200, json={"access_token": "tok-webp", "expires_at": 9999999999000})
+        if str(request.url).endswith("/files"):
+            uploaded_bytes = request.content
+            assert b"image/png" in uploaded_bytes
+            return httpx.Response(200, json={"id": "file-webp"})
+        if str(request.url).endswith("/chat/completions"):
+            return httpx.Response(
+                200,
+                json={"choices": [{"message": {"content": '{"name": "Мышь", "article": "LOGI-M330-BLK"}'}}]},
+            )
+        return httpx.Response(404)
+
+    settings = Settings(gigachat_auth_key="dGVzdDp0ZXN0")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http_client:
+        client = GigaChatClient(settings, http_client=http_client)
+        res = await client.recognize_product(webp_buf.getvalue(), "max_photo.jpg", "image/webp")
+    assert res.article == "LOGI-M330-BLK"
+    assert b"\x89PNG" in uploaded_bytes
